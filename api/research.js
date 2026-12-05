@@ -97,7 +97,7 @@ function extractFacts(text) {
   const prioritized = (re, score, limit = 8) => unique.filter(s => re.test(s)).sort((a,b) => score(b)-score(a)).slice(0, limit);
   return {
     oauth: prioritized(/oauth|authorization code|redirect uri|callback|client id|client secret|developer console/i, s => /register(?:ed|ing)? an app|developer console|redirect (?:url|uri)|client secret|permission scopes|authorization code grant|token exchange|state parameter/i.test(s) ? 2 : 1),
-    review: prioritized(/submit(?:ting)?\s+(?:your\s+)?app(?:lication)?\s+for\s+(?:review|approval)|submit\s+for\s+review|app\s+review|review\s+process|review\s+requirements|approval\s+process|approval\s+required|must\s+be\s+approved|public\s+(?:distribution|access)[^.]{0,100}review|marketplace[^.]{0,100}review|review[^.]{0,100}(?:required|approval|submission|\d+\s*(?:business\s*)?(?:days?|weeks?))|requires?\s+(?:app\s+)?(?:review|approval|verification)|need\s+to[^.]{0,60}(?:submit|approval)|submit[^.]{0,100}(?:publish|marketplace)/i, s => /not required|not necessary|only need|if you intend|any (?:asana )?workspace|internal tool|testing|app directory|publicly/i.test(s) ? 3 : /submit for review|review process/i.test(s) ? 2 : 1),
+    review: prioritized(/submit(?:ting)?\s+(?:your\s+)?app(?:lication)?\s+for\s+(?:review|approval)|submit\s+for\s+review|app\s+review|review\s+process|review\s+requirements|approval\s+process|approval\s+required|must\s+be\s+approved|public\s+(?:distribution|access)[^.]{0,100}review|marketplace[^.]{0,100}review|review[^.]{0,100}(?:required|approval|submission|\d+\s*(?:business\s*)?(?:days?|weeks?))|requires?\s+(?:app\s+)?(?:review|approval|verification)|need\s+to[^.]{0,60}(?:submit|approval)|submit[^.]{0,100}(?:publish|marketplace)/i, s => /not required|not necessary|only need|if you intend|internal tool|testing/i.test(s) ? 6 : /any (?:asana )?workspace|app directory|publicly/i.test(s) ? 5 : /submit for review|review process/i.test(s) ? 2 : 1),
     permissions: prioritized(/scope|permission|access.*(data|resource)|restricted|sensitive/i, s => /pre-approved scopes|permission scopes|scope|least privilege/i.test(s) ? 2 : 1),
     security: select(/security assessment|security review|privacy policy|data deletion|retention|encryption/i),
     timing: select(/(?:review|approval|verification|response|processing|queue|submission|publishing|publish).{0,120}\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b|\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b.{0,120}(?:review|approval|verification|response|processing|queue|submission|publishing|publish)/i, 4)
@@ -127,19 +127,22 @@ module.exports = async function handler(req, res) {
     });
     const all = key => [...new Map(factsByPage.flatMap(p => p.facts[key].map(text => ({ text, url: p.url, label: p.label }))).map(item => [`${item.url}|${item.text}`, item])).values()];
     const oauth = all("oauth"), review = all("review"), permissions = all("permissions"), security = all("security"), timing = all("timing");
-    const blocker = [...review, ...permissions, ...security].slice(0, 3);
-    const registrationFact = oauth.find(s => /register(?:ed|ing)? an app|developer console|redirect (?:url|uri)|callback/i.test(s));
-    const scopeFact = permissions.find(s => /pre-approved scopes|permission scopes|least privilege/i.test(s));
+    const registrationFact = oauth.find(item => /register.{0,50}app|developer console|redirect (?:url|uri)|callback/i.test(item.text))?.text;
+    const scopeFact = permissions.find(item => /pre-approved scopes|permission scopes|least privilege/i.test(item.text))?.text;
+    const flowFact = oauth.find(item => /authorization code grant|token exchange/i.test(item.text))?.text;
+    const noReviewQuote = review.find(item => /not required|not necessary|internal tool|testing/i.test(item.text))?.text;
+    const reviewGateQuote = review.find(item => /only need to submit|any (?:asana )?workspace|app directory/i.test(item.text))?.text;
     const steps = [
       [registrationFact ? "Register the OAuth app and configure its callback" : "Find the provider’s OAuth app registration flow", registrationFact || "The scanned pages did not clearly state how to create an OAuth app. Find the provider’s registration page and confirm which app type supports external users.", "Research"],
       ["Map your feature to the minimum permissions", `${goal ? `Use case: ${goal}. ` : ""}${scopeFact || "List the exact user actions and data needed, then identify the narrowest matching permissions. The available scope names still need to be checked."}`, "Research"],
-      ["Register the OAuth app and configure the callback", "Use the provider's app setup flow. Keep client secrets on your server and validate the callback state.", "Build + test"],
-      [review.length ? "Check the documented review or publishing gate" : "Ask the provider whether public access requires review", review.slice(0,2).map(s=>s.text).join(" ") || "No review requirement was found in the pages scanned. Treat this as unknown, not as proof that review is unnecessary.", "Unverified"],
+      ["Implement the provider’s authorization flow", flowFact || "Use the authorization-code flow, validate state on callback, exchange the code on your server, and protect client secrets and tokens.", "Build + test"],
+      [review.length ? "Check the documented review or publishing gate" : "Ask the provider whether public access requires review", [noReviewQuote, reviewGateQuote].filter(Boolean).join(" ") || review.slice(0,2).map(s=>s.text).join(" ") || "No review requirement was found in the pages scanned. Treat this as unknown, not as proof that review is unnecessary.", "Unverified"],
       ["Test the full install and removal flow", "Test consent, denied access, token refresh, revoked access, and uninstall with a separate account or workspace.", "Build + test"]
     ];
     const evidenceItems = [...oauth.slice(0, 3), ...review.slice(0, 2), ...permissions.slice(0, 2), ...security.slice(0, 2), ...timing.slice(0, 2)];
     const sourceMap = new Map(factsByPage.map(p => [p.url, p.label]));
-    return res.status(200).json({ name, goal, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker, scanned: factsByPage.length, evidenceItems });
+    const blockerText = reviewGateQuote ? `Review depends on where you distribute the app. ${reviewGateQuote} ${noReviewQuote || ""}` : blocker.map(item => item.text).join(" ") || "No specific review gate was found in the pages scanned. Confirm public-access and marketplace requirements with the provider.";
+    return res.status(200).json({ name, goal, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems });
   } catch (error) {
     return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
   }
