@@ -74,6 +74,7 @@ Open the local URL printed by Vercel. Live documentation research needs no API k
 3. **Notion:** public OAuth can be set up and used without Marketplace submission; Marketplace listing is a distinct optional path.
 4. **Asana:** internal tests do not need publication; sharing across organizations or directory listing triggers a separate review path. Select task/project scopes explicitly.
 5. **Trello:** choose public/confidential client and token-refresh setup. The guide highlights conflicting Atlassian Marketplace review estimates.
+6. **Unfamiliar provider (live demo: Linear):** choose **Build a guide**, enter a provider name or public app website and use case. Confirm the selected source and inspect cited excerpts and unknowns. Linear’s official OAuth docs were scanned live across five pages; exact approval requirements remained unknown.
 4. **Unfamiliar provider:** choose **Build a guide**, enter a provider name or public app website and use case. For a website, watch Pathway find likely developer documentation; for a name, inspect provider-name search candidates. Confirm the selected source and inspect cited excerpts and unknowns. Paste a public docs URL if discovery misses it.
 
 ## Evidence and corrections
