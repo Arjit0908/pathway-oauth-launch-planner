@@ -91,7 +91,7 @@ function linksFrom(html, base, originHost) {
 }
 
 function extractFacts(text) {
-  const sentences = text.split(/(?<=[.!?])\s+/).filter(s => s.length > 45 && s.length < 460);
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(s => s.length > 45 && s.length < 460 && !/for ai agents: the docs index/i.test(s));
   const unique = [...new Set(sentences)];
   const select = (re, limit = 5) => unique.filter(s => re.test(s)).slice(0, limit);
   return {
@@ -99,7 +99,7 @@ function extractFacts(text) {
     review: select(/submit(?:ting)?\s+(?:your\s+)?app(?:lication)?\s+for\s+(?:review|approval)|submit\s+for\s+review|app\s+review|review\s+process|review\s+requirements|approval\s+process|approval\s+required|must\s+be\s+approved|public\s+(?:distribution|access)[^.]{0,100}review|marketplace[^.]{0,100}review|review[^.]{0,100}(?:required|approval|submission|\d+\s*(?:business\s*)?(?:days?|weeks?))|requires?\s+(?:app\s+)?(?:review|approval|verification)|need\s+to[^.]{0,60}(?:submit|approval)|submit[^.]{0,100}(?:publish|marketplace)/i),
     permissions: select(/scope|permission|access.*(data|resource)|restricted|sensitive/i),
     security: select(/security assessment|security review|privacy policy|data deletion|retention|encryption/i),
-    timing: select(/\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b|within\s+(?:a|one|two|\d+)/i, 4)
+    timing: select(/(?:review|approval|verification|response|processing|queue|submission|publishing|publish).{0,120}\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b|\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b.{0,120}(?:review|approval|verification|response|processing|queue|submission|publishing|publish)/i, 4)
   };
 }
 
