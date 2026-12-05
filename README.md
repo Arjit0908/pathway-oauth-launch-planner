@@ -25,7 +25,11 @@ Open the local URL printed by Vercel. No API key or OAuth credentials are needed
 - **Make work and waiting separate.** The time estimates distinguish hands-on setup from provider review. They are ranges/planning estimates, not service guarantees.
 - **Show distribution choices.** Slack Marketplace listing and Notion Marketplace discovery are separate from OAuth authorization. Google requirements depend on scopes and data handling.
 - **Treat evidence as part of the guide.** Every fixed guide links to official documentation and includes the checked facts and scope limits. Google Drive is explicitly scope-dependent.
-- **Make unfamiliar-provider research observable.** Enter a public docs URL and use case. A serverless research route reads that page and up to four relevant same-host documentation links, extracts OAuth, permissions, review, security, and timeline statements, and displays short linked excerpts. The guide separates retrieved evidence from generic implementation advice and keeps missing facts unknown.
+- **Make unfamiliar-provider research observable.** Enter a provider name and use case; Pathway searches for likely public developer documentation, shows the selected page and alternate candidates, then scans it and up to four relevant same-host links. You can paste a docs URL if discovery picks the wrong result. It displays linked excerpts, keeps unsupported claims unknown, and warns about possible conflicting timelines.
+- **Map a feature to scopes where evidence is strong.** The Slack guide lets a developer select common features and see related scopes, plain-language explanations, and official scope references. This is intentionally a small checked example; unknown providers do not receive invented exact scopes.
+- **Separate pilot from public distribution.** The Slack guide shows workspace testing separately from Marketplace review so OAuth installation is not confused with directory approval.
+- **Keep a shareable project snapshot.** Checklist completion and step owners save in browser storage. Share links include the current snapshot so a teammate can open it. There is no account-based, live team sync.
+- **Show source freshness.** Guides display their last checked date, mark material older than 90 days, and rescan custom docs on request. The live scan flags differing timeline values for human review; this is a heuristic, not continuous policy monitoring.
 - **Avoid collecting credentials.** The guide builder never asks for OAuth client secrets, account passwords, or test credentials.
 
 ## Demonstration paths
@@ -33,7 +37,7 @@ Open the local URL printed by Vercel. No API key or OAuth credentials are needed
 1. **Google Drive:** choose exact API scopes; sensitive/restricted scopes can require review, and restricted server-side data can trigger a separate security assessment.
 2. **Slack:** OAuth setup can be piloted as an unlisted app; Marketplace distribution requires usage and readiness prerequisites plus a multi-stage review.
 3. **Notion:** public OAuth can be set up and used without Marketplace submission; Marketplace listing is a distinct optional path.
-4. **Unfamiliar provider:** choose **Build a guide**, enter a provider name, use case, and public OAuth/developer docs URL. Watch the live scan, then inspect the cited excerpts and any facts the scan could not find. Without a docs URL, the app creates a clearly unverified starter checklist.
+4. **Unfamiliar provider:** choose **Build a guide**, enter a provider name and use case, and leave the docs URL blank to see provider-name discovery. Confirm the selected docs candidate and inspect the cited excerpts and unknowns. Paste the official URL if discovery misses it.
 
 ## Evidence and corrections
 
@@ -41,9 +45,12 @@ See [evidence.md](evidence.md) for source checks, important corrections, and rem
 
 ## Limitations
 
-- The live guide builder is a small retrieval-and-extraction agent, not an LLM. It does not search the web for the correct provider page: the user supplies the docs URL. It reads at most five public pages, follows only relevant links on the same host, and uses simple text patterns; it can miss requirements, misread context, or extract a statement that needs qualification. Read the linked source before relying on a claim.
+- The live guide builder is a small retrieval-and-extraction agent, not an LLM. Search results are candidates, not proof of official ownership; confirm the selected provider docs page. It reads at most five public pages, follows relevant links on the same host, and uses simple text patterns; it can miss requirements, misread context, or extract a statement that needs qualification. Read the linked source before relying on a claim.
 - The hands-on estimate for an unfamiliar app is a low-confidence planning heuristic. A timeline is shown only when matching text is found in scanned pages; absence of a quote does not mean no review or waiting period exists.
-- This take-home is not a production service: it has no authentication, shared server-side guide storage, provider support integrations, background jobs, or robust evaluation suite. Saved guides and checklist state use the current browser's local storage. Shared draft links carry the provider name, docs URL, and stated use case in the URL; do not put sensitive data in that field.
+- This is a working prototype, not a production service. It has no authentication, shared server-side guide storage, assignments/notifications across teammates, scheduled source monitoring, provider support integrations, or robust evaluation suite. Saved guides, checklist state, and owners use local browser storage; share links send a snapshot in the URL. Do not put sensitive data in the use-case field.
+- The ready-to-use library currently contains three evidence-checked provider guides (Google Drive, Slack, and Notion), not 100. Expanding to 100 requires maintaining 100 reviewed source sets; the unfamiliar-provider flow is the live fallback and does not pretend to fill that library.
+- Exact feature-to-scope mapping is currently verified only for a few common Slack bot actions. The generic live researcher extracts permission-related text but does not safely infer exact scope names from arbitrary use cases.
+- Freshness dates and age warnings do not detect changes on their own. Rechecking is manual; possible conflicts are pattern-based flags that need a human to inspect the source context.
 - Fixed guides cover one typical path each. Google requirements depend on exact scopes, user type, exceptions, and data flow. Slack's review timeline and current submission criteria can change. Marketplace eligibility and approval remain provider decisions.
 - Hands-on estimates are directional estimates for a small first integration, not commitments. Provider-published review estimates are shown separately.
 - Custom drafts are saved in local browser storage. A share link includes the app name, docs URL, and stated use case in its query string so another browser can reopen the draft; avoid putting sensitive information in that use case field.
