@@ -154,7 +154,14 @@ function relevantLinks(html, base, providerName) {
   }
   const seen = [...new Map(links.map(x => [x.url, x])).values()];
   return seen.sort((a,b) => score(b)-score(a)).slice(0, 5);
-  function score(x) { return (/oauth|authorization|developer|docs/i.test(`${x.title} ${x.url}`) ? 4 : 0) + (new URL(x.url).hostname.startsWith("developer.") || new URL(x.url).hostname.startsWith("docs.") ? 2 : 0) + (providerName && new URL(x.url).hostname.includes(providerName.toLowerCase().replace(/[^a-z0-9]/g,"")) ? 1 : 0); }
+  function score(x) {
+    const u = new URL(x.url), text = `${x.title} ${x.url}`;
+    return (/^developers?\./i.test(u.hostname) || /^docs\./i.test(u.hostname) ? 10 : 0)
+      + (/oauth|authorization/i.test(text) ? 5 : 0)
+      + (/\/docs?\/|\/api\//i.test(u.pathname) ? 4 : 0)
+      + (/developer|documentation|docs/i.test(x.title) ? 3 : 0)
+      + (providerName && u.hostname.includes(providerName.toLowerCase().replace(/[^a-z0-9]/g,"")) ? 1 : 0);
+  }
 }
 
 async function checkSources(urls) {
