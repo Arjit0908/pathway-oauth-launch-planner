@@ -26,6 +26,19 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 - Correction learned: OAuth implementation and Marketplace listing are not the same gate. Unlisted distribution can support a pilot; Marketplace review is for listing and comes with additional prerequisites.
 - **Sources:** [Marketplace review process](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/), [Submission guidelines](https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/), [OAuth installation](https://docs.slack.dev/authentication/installing-with-oauth/).
 
+### Feature-to-scope sample check
+
+Checked the new scope suggestions against Slack's official scope reference:
+
+- Read public-channel message history → `channels:history`; the reference says it reads messages in public channels the app has been added to and supports `conversations.history` / `conversations.replies`.
+- List public channels → `channels:read`; the reference describes basic public-channel information and supports `conversations.list`.
+- Read private-channel history → `groups:history`; the reference says the app must be added to those private channels.
+- Send messages as the app → `chat:write`; the reference says it sends messages as the Slack app.
+
+The guide labels these as a common bot feature map, not an exhaustive permission set. It does not map direct messages, file access, event subscriptions, or user-token use cases.
+
+- **Sources:** [Slack `channels:history`](https://docs.slack.dev/reference/scopes/channels.history/), [Slack `channels:read`](https://docs.slack.dev/reference/scopes/channels.read/), [Slack `groups:history`](https://docs.slack.dev/reference/scopes/groups.history/), [Slack `chat:write`](https://docs.slack.dev/reference/scopes/chat.write/).
+
 ## Notion
 
 - Notion's OAuth authorization guide says an OAuth integration can start authorization after client credentials and a redirect URI are configured; Marketplace submission or review is **not required** for authorization.
@@ -38,4 +51,5 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 
 - Hands-on effort ranges are product estimates, not provider measurements.
 - No actual OAuth client was created, no provider review was submitted, and no private support team was contacted.
+- Provider-name docs discovery is a candidate-finding aid, not an authoritative source-ranking service. Confirm the selected domain belongs to the provider before using its extracted statements.
 - Exact scope eligibility, exceptional use cases, changing review queues, and a custom provider's approval process must be verified for the user's implementation before relying on the guide.
