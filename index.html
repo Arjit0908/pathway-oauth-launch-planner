@@ -45,10 +45,10 @@
     <form method="dialog" id="guideForm">
       <div class="dialog-top"><div><span class="eyebrow">NEW PROVIDER GUIDE</span><h2>Start with what you know.</h2></div><button class="icon-button close-dialog" aria-label="Close">×</button></div>
       <p class="dialog-copy">Enter a provider name and Pathway will look for public developer documentation, scan relevant pages, and show what it found. Paste an official docs URL if search picks the wrong page or cannot find one. Missing facts stay marked unknown.</p>
-      <label for="appName">App or provider name</label><input class="form-input" id="appName" required placeholder="e.g. Linear">
-      <label for="appUrl">Public developer documentation URL <span class="optional">optional — we can look</span></label><input class="form-input" id="appUrl" type="url" placeholder="Leave blank to find the provider’s docs">
+      <label for="appName">App or provider name <span class="optional">optional if you enter a website</span></label><input class="form-input" id="appName" placeholder="e.g. Linear">
+      <label for="appUrl">App website or official developer docs URL <span class="optional">optional</span></label><input class="form-input" id="appUrl" type="url" placeholder="https://example.com or leave blank to search by name">
       <label for="goal">What will your agent do?</label><textarea class="form-input" id="goal" rows="3" placeholder="Read project updates and create issues when asked…"></textarea>
-      <div class="form-note"><span>◇</span><span>Pathway looks for public developer documentation, scans relevant pages, and shows links and evidence. It never asks for passwords or OAuth secrets. You can provide a docs link if search misses the right one.</span></div>
+      <div class="form-note"><span>◇</span><span>Pathway looks for public developer documentation, scans relevant pages, and shows links and evidence. It never asks for passwords or OAuth secrets. If you enter a website, it follows relevant developer-doc links from that site.</span></div>
       <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Find docs & research <span>→</span></button></div>
     </form>
   </dialog>
