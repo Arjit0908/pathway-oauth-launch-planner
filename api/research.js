@@ -11,6 +11,7 @@ function cleanHtml(html) {
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
     .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/\s+/g, " ").trim();
 }
@@ -81,10 +82,12 @@ function linksFrom(html, base, originHost) {
     if (!/(oauth|auth|approval|review|marketplace|verification|security|scope|permission|production|app directory|publish|distribution)/i.test(`${label} ${m[1]}`)) continue;
     try {
       const target = new URL(m[1], base);
-      if (target.protocol === "https:" && target.hostname === originHost && !target.hash) links.push({ url: target.href, label: label || target.pathname });
+      if (target.protocol === "https:" && target.hostname === originHost && !target.hash && target.href !== new URL(base).href) links.push({ url: target.href, label: label || target.pathname });
     } catch {}
   }
-  return [...new Map(links.map(x => [x.url, x])).values()];
+  const unique = [...new Map(links.map(x => [x.url, x])).values()];
+  const rank = x => /publish|distribut|review|approval|marketplace|verification/i.test(`${x.label} ${x.url}`) ? 0 : /oauth|auth|scope|permission/i.test(`${x.label} ${x.url}`) ? 1 : 2;
+  return unique.sort((a,b) => rank(a)-rank(b));
 }
 
 function extractFacts(text) {
@@ -93,7 +96,7 @@ function extractFacts(text) {
   const select = (re, limit = 5) => unique.filter(s => re.test(s)).slice(0, limit);
   return {
     oauth: select(/oauth|authorization code|redirect uri|callback|client id|client secret/i),
-    review: select(/review|approval|verification|production access|publish|listing|marketplace/i),
+    review: select(/submit(?:ting)?\s+(?:your\s+)?app(?:lication)?\s+for\s+(?:review|approval)|submit\s+for\s+review|app\s+review|review\s+process|review\s+requirements|approval\s+process|approval\s+required|must\s+be\s+approved|public\s+(?:distribution|access)[^.]{0,100}review|marketplace[^.]{0,100}review|review[^.]{0,100}(?:required|approval|submission|\d+\s*(?:business\s*)?(?:days?|weeks?))|requires?\s+(?:app\s+)?(?:review|approval|verification)|need\s+to[^.]{0,60}(?:submit|approval)|submit[^.]{0,100}(?:publish|marketplace)/i),
     permissions: select(/scope|permission|access.*(data|resource)|restricted|sensitive/i),
     security: select(/security assessment|security review|privacy policy|data deletion|retention|encryption/i),
     timing: select(/\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b|within\s+(?:a|one|two|\d+)/i, 4)
@@ -121,7 +124,7 @@ module.exports = async function handler(req, res) {
       const facts = extractFacts(cleanHtml(p.html));
       return { url: p.url, label: p.label, facts };
     });
-    const all = key => factsByPage.flatMap(p => p.facts[key].map(text => ({ text, url: p.url, label: p.label })));
+    const all = key => [...new Map(factsByPage.flatMap(p => p.facts[key].map(text => ({ text, url: p.url, label: p.label }))).map(item => [`${item.url}|${item.text}`, item])).values()];
     const oauth = all("oauth"), review = all("review"), permissions = all("permissions"), security = all("security"), timing = all("timing");
     const blocker = [...review, ...permissions, ...security].slice(0, 3);
     const steps = [
