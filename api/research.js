@@ -103,7 +103,7 @@ async function discoverDocs(name) {
   const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   const rank = item => (item.url.toLowerCase().replace(/[^a-z0-9]/g, "").includes(key) ? 5 : 0) + (/developer|developers|docs|api/i.test(new URL(item.url).hostname) ? 4 : 0) + (/oauth|auth|developer|documentation/i.test(`${item.title} ${item.url}`) ? 3 : 0);
   const found = [...new Map(candidates.map(x => [x.url, x])).values()].sort((a,b) => rank(b)-rank(a)).slice(0, 5);
-  if (found.length) return found;
+  if (found.length) return found.map(item => ({ ...item, discoveryMethod: "public web search" }));
   const curated = {
     linear: ["Linear OAuth","https://developers.linear.app/docs/oauth/authentication"],
     figma: ["Figma OAuth","https://developers.figma.com/docs/oauth/"],
@@ -118,7 +118,7 @@ async function discoverDocs(name) {
     notion: ["Notion authorization","https://developers.notion.com/guides/authorization/overview"]
   };
   const entry = curated[key];
-  if (entry) return [{ title: entry[0], url: entry[1] }];
+  if (entry) return [{ title: entry[0], url: entry[1], discoveryMethod: "Pathway’s small curated fallback list" }];
   throw new Error("Search could not identify likely official documentation. Paste the provider’s public docs URL to continue.");
 }
 
@@ -167,7 +167,7 @@ module.exports = async function handler(req, res) {
     else {
       discoveryCandidates = await discoverDocs(name);
       start = safeUrl(discoveryCandidates[0].url);
-      discovery = `Search selected ${discoveryCandidates[0].title} (${start.hostname}). Confirm this is the provider’s official documentation.`;
+      discovery = `${discoveryCandidates[0].discoveryMethod} selected ${discoveryCandidates[0].title} (${start.hostname}). Confirm this is the provider’s official documentation.`;
     }
     const first = await readPage(start.href);
     const found = linksFrom(first.html, first.url, start.hostname).slice(0, 4);
