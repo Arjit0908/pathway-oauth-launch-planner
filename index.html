@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <title>Pathway — OAuth launch guide</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Pathway home"><span class="brand-mark">↗</span><span>pathway<span class="brand-dot">.</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active"><span class="nav-icon">▤</span>Provider guides</button>
+        <button class="nav-item" id="savedNav"><span class="nav-icon">☆</span>Saved guides <span class="nav-count" id="savedCount">0</span></button>
+      </nav>
+      <div class="side-label providers-label">PROVIDERS <button class="plus-button" id="newGuideSide" aria-label="Add a provider">+</button></div>
+      <div id="providerNav" class="provider-nav"></div>
+      <div class="sidebar-bottom"><div class="avatar">AP</div><div><b>Agent builder</b><small>Developer workspace</small></div><span class="dots">···</span></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar"><div class="breadcrumb">Integrations <span>/</span> <b>Setup guides</b></div><div class="top-actions"><span class="freshness"><i></i> Evidence checked Dec 2026</span><button class="icon-button" aria-label="Help">?</button><div class="user-avatar">A</div></div></header>
+      <section class="page-content">
+        <div class="eyebrow"><span class="eyebrow-icon">✳</span> OAUTH LAUNCH PLANNER</div>
+        <div class="heading-row"><div><h1>Know the path before you build.</h1><p class="intro">Find the setup steps, review requirements, and likely wait for an app users can connect.</p></div><button class="primary-button" id="newGuide"><span>＋</span> Build a guide</button></div>
+
+        <div class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search providers or describe an app…" autocomplete="off"><kbd>⌘ K</kbd><div class="search-results" id="searchResults" role="listbox"></div></div>
+
+        <section class="featured-section">
+          <div class="section-heading"><div><h2>Choose a setup path</h2><p>Three common patterns, with the approval path made visible.</p></div><span class="quiet-tag">3 VERIFIED GUIDES</span></div>
+          <div class="provider-grid" id="providerGrid"></div>
+        </section>
+
+        <section class="detail-section" id="detailSection" aria-live="polite"></section>
+        <footer class="page-footer"><span>Guidance is a planning aid, not provider approval.</span><a href="evidence.md">How evidence is checked ↗</a></footer>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="guideDialog" class="guide-dialog">
+    <form method="dialog" id="guideForm">
+      <div class="dialog-top"><div><span class="eyebrow">NEW PROVIDER GUIDE</span><h2>Start with what you know.</h2></div><button class="icon-button close-dialog" aria-label="Close">×</button></div>
+      <p class="dialog-copy">For an unfamiliar app, Pathway creates a research-ready draft. Provider-specific approval steps stay unverified until checked against official docs.</p>
+      <label for="appName">App or provider name</label><input class="form-input" id="appName" required placeholder="e.g. Linear">
+      <label for="appUrl">Developer documentation URL <span class="optional">optional</span></label><input class="form-input" id="appUrl" type="url" placeholder="https://developers.example.com">
+      <label for="goal">What will your agent do?</label><textarea class="form-input" id="goal" rows="3" placeholder="Read project updates and create issues when asked…"></textarea>
+      <div class="form-note"><span>◇</span><span>We’ll map a first-pass checklist and identify what still needs confirmation. No credentials are requested.</span></div>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Create draft guide <span>→</span></button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
