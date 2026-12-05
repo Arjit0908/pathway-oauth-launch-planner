@@ -11,6 +11,7 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 - The distribution guide says apps can be limited to a specific workspace or shared with any workspace; public apps can separately be submitted for the app directory. See [Share your app](https://developers.asana.com/docs/share-your-app).
 - The scan found no review turnaround estimate. Pathway leaves external wait unknown rather than treating the page's “updated about one month ago” metadata as a review timeline.
 - Limitation observed: the first extraction pass matched incidental uses of “review” (such as reviewing a user's authorized-app list) and page-update metadata as evidence. I tightened the review and timeline patterns after seeing those false positives. The extraction can still miss context; verify the linked source before acting.
+- A later permission-evidence pass also surfaced an Asana paragraph about administrative use cases because it mentioned projects and tasks. I tightened this panel so a result must come from text explicitly about scopes/permissions and overlap with a resource in the stated use case, or name a permission identifier. This reduces obvious keyword noise; it still does not prove which permission an API method needs. In this Asana run, exact scope names remained unverified.
 
 ## Name-only live research sample: Trello
 
