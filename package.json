@@ -1,0 +1,10 @@
+{
+  "name": "pathway-oauth-launch-planner",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "devDependencies": {
+    "vercel": "latest"
+  }
+}
