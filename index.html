@@ -46,10 +46,10 @@
       <div class="dialog-top"><div><span class="eyebrow">NEW PROVIDER GUIDE</span><h2>Start with what you know.</h2></div><button class="icon-button close-dialog" aria-label="Close">×</button></div>
       <p class="dialog-copy">Enter the provider’s public developer docs URL and Pathway will scan it for OAuth setup, permissions, review gates, and timelines. It shows the source excerpts it finds and leaves gaps marked unknown.</p>
       <label for="appName">App or provider name</label><input class="form-input" id="appName" required placeholder="e.g. Linear">
-      <label for="appUrl">Public developer documentation URL <span class="optional">for live research</span></label><input class="form-input" id="appUrl" type="url" placeholder="https://developers.example.com/oauth">
+      <label for="appUrl">Public developer documentation URL <span class="optional">optional — we can look</span></label><input class="form-input" id="appUrl" type="url" placeholder="Leave blank to find the provider’s docs">
       <label for="goal">What will your agent do?</label><textarea class="form-input" id="goal" rows="3" placeholder="Read project updates and create issues when asked…"></textarea>
-      <div class="form-note"><span>◇</span><span>Live research reads public pages on the documentation host you provide. It does not log in, submit forms, or request credentials. If you omit the URL, Pathway creates an unverified starter draft.</span></div>
-      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Research docs <span>→</span></button></div>
+      <div class="form-note"><span>◇</span><span>Pathway looks for public developer documentation, scans relevant pages, and shows links and evidence. It never asks for passwords or OAuth secrets. You can provide a docs link if search misses the right one.</span></div>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Find docs & research <span>→</span></button></div>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
