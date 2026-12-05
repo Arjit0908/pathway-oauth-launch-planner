@@ -190,6 +190,20 @@ function extractFacts(text) {
   };
 }
 
+function matchPermissionEvidence(goal, permissions) {
+  const ignored = new Set("with from that this then than when asked user users your their they them into onto after before only also need needs should could would please what will app agent connect connection data feature features access permission permissions scope scopes oauth integration provider messages channels files calendar contacts profile account using via for and the to of in on a an or is it".split(/\s+/));
+  const terms = [...new Set(String(goal || "").toLowerCase().match(/[a-z0-9_-]{3,}/g) || [])].filter(x => !ignored.has(x));
+  const scopePattern = /\b[a-z][a-z0-9_-]*(?::[a-z][a-z0-9:_-]*|\.[a-z][a-z0-9_-]*)\b/gi;
+  return permissions.map(item => {
+    const lower = item.text.toLowerCase();
+    const matchedTerms = terms.filter(term => lower.includes(term) || (term.endsWith("s") && lower.includes(term.slice(0,-1))));
+    const names = [...new Set(item.text.match(scopePattern) || [])].filter(x => !/^oauth\./i.test(x));
+    return { ...item, matchedTerms, permissionNames: names };
+  }).filter(item => !terms.length || item.matchedTerms.length > 0)
+    .sort((a,b) => b.matchedTerms.length-a.matchedTerms.length)
+    .slice(0,4);
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST to research a documentation page." });
@@ -234,6 +248,7 @@ module.exports = async function handler(req, res) {
     });
     const all = key => [...new Map(factsByPage.flatMap(p => p.facts[key].map(text => ({ text, url: p.url, label: p.label }))).map(item => [`${item.url}|${item.text}`, item])).values()];
     const oauth = all("oauth"), review = all("review"), permissions = all("permissions"), security = all("security"), timing = all("timing");
+    const permissionMatches = matchPermissionEvidence(goal, permissions);
     const registrationFact = oauth.find(item => /register.{0,50}app|developer console|redirect (?:url|uri)|callback/i.test(item.text))?.text;
     const scopeFact = permissions.find(item => /pre-approved scopes|permission scopes|least privilege/i.test(item.text))?.text;
     const flowFact = oauth.find(item => /authorization code grant|token exchange/i.test(item.text))?.text;
@@ -251,7 +266,7 @@ module.exports = async function handler(req, res) {
     const blockerText = reviewGateQuote ? `Review depends on where you distribute the app. ${reviewGateQuote} ${noReviewQuote || ""}` : [...review, ...permissions, ...security].slice(0, 3).map(item => item.text).join(" ") || "No specific review gate was found in the pages scanned. Confirm public-access and marketplace requirements with the provider.";
     const timingValues = [...new Set(timing.map(x => (x.text.match(/\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b/i)||[])[0]?.toLowerCase()).filter(Boolean))];
     const conflict = new Set(timingValues.map(v => v.replace(/\s+/g,""))).size > 1 ? `Scanned pages mention different review periods (${timingValues.join("; ")}). Open each source and check which process it describes.` : "";
-    return res.status(200).json({ name, goal, startUrl: start.href, discovery, discoveryCandidates, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems, conflict });
+    return res.status(200).json({ name, goal, startUrl: start.href, discovery, discoveryCandidates, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, permissionMatches, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems, conflict });
   } catch (error) {
     return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
   }
