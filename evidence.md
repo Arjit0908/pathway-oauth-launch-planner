@@ -103,3 +103,15 @@ Submitted “Linear” with the use case “Read issues and create issues when a
 - The resulting guide correctly kept external review timing and the public-app approval path unknown because the scanned pages did not establish them. It asks the developer to confirm app registration and exact permission names.
 - Not verified: whether public distribution needs a review, the appropriate full read/create scope set for this exact integration, and any provider review queue. These require method-level permission docs and provider confirmation.
 - **Sources:** [Linear OAuth 2.0 authentication](https://linear.app/developers/oauth-2-0-authentication), [Linear developer docs](https://linear.app/developers), [OAuth actor authorization](https://linear.app/developers/oauth-actor-authorization).
+
+
+## Live research sample: GitHub OAuth App (app-type mismatch)
+
+Submitted GitHub with this use case: “Read and summarize issues and pull requests in public repositories. Create a new issue only when the user explicitly asks. Do not push commits, merge pull requests, or change repository settings.” The first broad docs URL surfaced relevant passages from GitHub Apps Marketplace pages alongside OAuth App setup guidance. Those are different integration types, so the fine-grained repository installation permissions shown in those excerpts do not describe OAuth App scopes. The guide labels the result unreviewed and asks the developer to confirm app registration and exact permission names; do not use its first permission matches as an implementation plan.
+
+For a corrected research attempt, use the OAuth App creation page directly. GitHub’s own page says to consider a GitHub App instead; its comparison page says GitHub Apps have fine-grained permissions while OAuth Apps use scopes. GitHub’s scope documentation explains that `public_repo` is limited to public repositories but still grants broad access within those repositories; `repo` is broader and includes private repository access. Therefore, the requested “read issues/PRs, create issues” behavior does not by itself imply a narrow OAuth scope. Map every API method to its required scope before implementation. If repository-by-repository access and least privilege are important, evaluate a GitHub App.
+
+- Confirmed from official docs: OAuth App registration requires an owner, app name, homepage URL, and callback URL; the creation guide allows up to 10 callback URLs. It does not establish an approval timeline for public distribution.
+- Corrected: GitHub App repository permissions and installation selection are not OAuth App scopes.
+- Not verified in this run: exact minimum scope set for every issue/PR endpoint used; whether this specific app needs external review; actual review wait.
+- **Sources:** [Create an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app), [GitHub Apps vs OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps), [OAuth App scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps).
