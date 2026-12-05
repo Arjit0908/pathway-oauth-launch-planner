@@ -12,6 +12,12 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 - The scan found no review turnaround estimate. Pathway leaves external wait unknown rather than treating the page's “updated about one month ago” metadata as a review timeline.
 - Limitation observed: the first extraction pass matched incidental uses of “review” (such as reviewing a user's authorized-app list) and page-update metadata as evidence. I tightened the review and timeline patterns after seeing those false positives. The extraction can still miss context; verify the linked source before acting.
 
+## Name-only live research sample: Trello
+
+Submitted “Trello” without a docs URL and asked for “read boards and create cards when a user asks.” The app found Atlassian’s Trello authorization documentation, followed relevant links, and produced a live guide. It surfaced that the selected authorization page includes older OAuth material and linked documentation for Trello OAuth 2.0; exact scopes and review timing remained unconfirmed. The guide therefore asks the developer to verify the permission names and leaves the external wait as source evidence/unknown rather than recommending a made-up scope or timeline. This sample also shows why discovery candidates and source excerpts need human confirmation: provider docs can contain multiple auth generations on related pages.
+
+- **Source:** [Trello authorization guide](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/), [Trello OAuth 2.0 getting started](https://developer.atlassian.com/cloud/trello/guides/rest-api/oauth-2-getting-started/).
+
 ## Google Drive
 
 - Google says sensitive scopes require review and lists a sensitive-scope verification process that can take **up to 10 days**.
@@ -24,7 +30,8 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 - Slack's review guide currently lists at least **10 active workspaces**, a production-ready and tested app, a demonstration video for a new submission, and test access for reviewers.
 - It describes preliminary feedback as up to **10 business days** and the new-app functional review as up to **10 weeks**. Slack says queue times vary and developers should use the estimate in their app settings when available.
 - Correction learned: OAuth implementation and Marketplace listing are not the same gate. Unlisted distribution can support a pilot; Marketplace review is for listing and comes with additional prerequisites.
-- **Sources:** [Marketplace review process](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/), [Submission guidelines](https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/), [OAuth installation](https://docs.slack.dev/authentication/installing-with-oauth/).
+- Workspace-level caveat: Slack says members can install apps by default, but workspace owners can enable app approval or restrict installs. This local admin decision is separate from Slack Marketplace review.
+- **Sources:** [Marketplace review process](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/), [Submission guidelines](https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/), [OAuth installation](https://docs.slack.dev/authentication/installing-with-oauth/), [Slack workspace app approval](https://slack.com/help/articles/222386767-Manage-app-approval-for-your-workspace).
 
 ### Feature-to-scope sample check
 
