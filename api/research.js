@@ -192,14 +192,17 @@ function extractFacts(text) {
 
 function matchPermissionEvidence(goal, permissions) {
   const ignored = new Set("with from that this then than when asked user users your their they them into onto after before only also need needs should could would please what will app agent connect connection data feature features access permission permissions scope scopes oauth integration provider messages channels files calendar contacts profile account using via for and the to of in on a an or is it".split(/\s+/));
+  const actions = new Set("read write create update list delete send view manage search upload download invite share modify remove archive comment post get fetch".split(/\s+/));
   const terms = [...new Set(String(goal || "").toLowerCase().match(/[a-z0-9_-]{3,}/g) || [])].filter(x => !ignored.has(x));
   const scopePattern = /\b[a-z][a-z0-9_-]*(?::[a-z][a-z0-9:_-]*|\.[a-z][a-z0-9_-]*)\b/gi;
   return permissions.map(item => {
     const lower = item.text.toLowerCase();
-    const matchedTerms = terms.filter(term => lower.includes(term) || (term.endsWith("s") && lower.includes(term.slice(0,-1))));
+    const matchedTerms = terms.filter(term => new RegExp(`\\b${term}\\b`).test(lower));
     const names = [...new Set(item.text.match(scopePattern) || [])].filter(x => !/^oauth\./i.test(x));
-    return { ...item, matchedTerms, permissionNames: names };
-  }).filter(item => !terms.length || item.matchedTerms.length > 0)
+    const resourceMatches = matchedTerms.filter(term => !actions.has(term));
+    return { ...item, matchedTerms, permissionNames: names, resourceMatches, permissionSpecific: /scope|permission/i.test(item.text) };
+  }).filter(item => item.permissionSpecific && (item.permissionNames.length > 0 || item.resourceMatches.length > 0))
+    .filter(item => !terms.length || item.matchedTerms.length > 0)
     .sort((a,b) => b.matchedTerms.length-a.matchedTerms.length)
     .slice(0,4);
 }
