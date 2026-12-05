@@ -9,7 +9,7 @@ Submitted Asana's public OAuth documentation and the use case “read project up
 - The official OAuth guide says the app must be registered, the redirect URL configured, and requested permission scopes registered in the developer console. It also says the client secret must be protected. See [Asana OAuth](https://developers.asana.com/docs/oauth).
 - The live scan found the important distribution boundary: review is not required just to obtain a token or to test an internal app; Asana says review is needed to make an app available in any workspace or list it in the public app directory. See [Publish your app](https://developers.asana.com/docs/publish-your-app).
 - The distribution guide says apps can be limited to a specific workspace or shared with any workspace; public apps can separately be submitted for the app directory. See [Share your app](https://developers.asana.com/docs/share-your-app).
-- The scan found no review turnaround estimate. Pathway leaves external wait unknown rather than treating the page's “updated about one month ago” metadata as a review timeline.
+- The publication guide says to expect an initial response within one week; this is not a total approval guarantee, and app components may add QA/security review.
 - Limitation observed: the first extraction pass matched incidental uses of “review” (such as reviewing a user's authorized-app list) and page-update metadata as evidence. I tightened the review and timeline patterns after seeing those false positives. The extraction can still miss context; verify the linked source before acting.
 - A later permission-evidence pass also surfaced an Asana paragraph about administrative use cases because it mentioned projects and tasks. I tightened this panel so a result must come from text explicitly about scopes/permissions and overlap with a resource in the stated use case, or name a permission identifier. This reduces obvious keyword noise; it still does not prove which permission an API method needs. In this Asana run, exact scope names remained unverified.
 
@@ -70,3 +70,26 @@ Added a general implementation checklist and checked its protocol-level claims a
 - No actual OAuth client was created, no provider review was submitted, and no private support team was contacted.
 - Provider-name docs discovery is a candidate-finding aid, not an authoritative source-ranking service. Confirm the selected domain belongs to the provider before using its extracted statements.
 - Exact scope eligibility, exceptional use cases, changing review queues, and a custom provider's approval process must be verified for the user's implementation before relying on the guide.
+
+## Added reviewed examples: Asana and Trello
+
+### Asana: internal test versus public distribution
+
+- Confirmed against Asana's OAuth, scope, publish, and distribution docs. OAuth registration requires pre-registering the scopes the app will request. The scope reference distinguishes project and task read/write access and calls out user data scopes.
+- Asana says submission is unnecessary for a token or internal testing; distribution to any workspace and directory listing require submission. It describes an initial review response within one week. This is an initial response estimate, not an approval guarantee; app components can add a QA/security stage.
+- Feature mapper examples are intentionally limited to projects:read, tasks:read, tasks:write, and users:read. Match the actual API endpoint and returned fields before requesting access.
+- **Sources:** [OAuth](https://developers.asana.com/docs/oauth), [scope reference](https://developers.asana.com/docs/oauth-scopes), [publish](https://developers.asana.com/docs/publish-your-app), [distribution](https://developers.asana.com/docs/share-your-app).
+
+### Trello: client type, refresh, and conflicting review windows
+
+- Confirmed against Trello's OAuth 2.0 setup and client configuration docs: client type determines whether a secret can be used; callback URL and enabled scopes must align; access tokens expire and need refresh handling. `offline_access` is relevant when the flow needs a refresh token.
+- The Atlassian Marketplace approval guidelines say **10–15 business days**, while its security workflow says **5–10 business days** for new submissions. These pages may describe different stages. The guide displays the disagreement and advises confirming the timeline with Atlassian; it does not collapse the values into one promised estimate.
+- The scope selector is deliberately conservative: read/write board scopes and organization read are examples, not a guarantee that a specific endpoint works with only those scopes. Confirm the API method, Power-Up/client type, board membership, and workspace boundary.
+- **Sources:** [Trello OAuth getting started](https://developer.atlassian.com/cloud/trello/guides/rest-api/oauth-2-getting-started/), [client configuration](https://developer.atlassian.com/cloud/trello/guides/rest-api/oauth-2-client-configuration/), [Marketplace approval guidelines](https://developer.atlassian.com/platform/marketplace/app-approval-guidelines/), [security review workflow](https://developer.atlassian.com/platform/marketplace/app-approval-security-workflow/).
+
+## Shared progress and scheduled checks
+
+- Team rooms store a minimal guide ID, completed step numbers, assigned owner labels, and OAuth checklist selections in a private Blob store. The invite secret is high entropy; only its SHA-256 digest is stored. The secret stays in the URL fragment, then is sent to the app API in an Authorization header. Concurrent updates use Blob ETags and return a conflict instead of silently overwriting a teammate's recent write.
+- These are bearer-link rooms, not user accounts. Anyone with the invite link can edit; there are no individual roles or identity audit trail. Avoid sensitive labels in the room.
+- A daily Vercel Cron check compares cleaned page text for two official sources per reviewed provider and records the latest hashes/status privately. “Changed” means page text differs; it is not an automatic policy verdict. Inaccessible URLs remain marked unavailable.
+- Vercel feature sources: [private Blob storage](https://vercel.com/docs/vercel-blob/private-storage), [Blob conditional writes and ETags](https://vercel.com/docs/vercel-blob), [Cron configuration](https://vercel.com/docs/project-configuration/vercel-json).

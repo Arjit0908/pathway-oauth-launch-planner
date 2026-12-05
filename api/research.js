@@ -207,7 +207,7 @@ function matchPermissionEvidence(goal, permissions) {
     .slice(0,4);
 }
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST to research a documentation page." });
   try {
@@ -273,4 +273,6 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
   }
-};
+}
+handler.checkSources = checkSources;
+module.exports = handler;

@@ -4,6 +4,9 @@
   "scripts": {
     "dev": "vercel dev"
   },
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  },
   "devDependencies": {
     "vercel": "latest"
   }
