@@ -28,6 +28,7 @@
         <div class="heading-row"><div><h1>Know the path before you build.</h1><p class="intro">Find the setup steps, review requirements, and likely wait for an app users can connect.</p></div><button class="primary-button" id="newGuide"><span>＋</span> Build a guide</button></div>
 
         <div class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search providers or describe an app…" autocomplete="off"><kbd>⌘ K</kbd><div class="search-results" id="searchResults" role="listbox"></div></div>
+        <div class="research-status" id="researchStatus" role="status" aria-live="polite" hidden><span class="research-spinner"></span><span>Reading public docs and looking for OAuth, permission, and review requirements…</span></div>
 
         <section class="featured-section">
           <div class="section-heading"><div><h2>Choose a setup path</h2><p>Three common patterns, with the approval path made visible.</p></div><span class="quiet-tag">3 VERIFIED GUIDES</span></div>
@@ -43,12 +44,12 @@
   <dialog id="guideDialog" class="guide-dialog">
     <form method="dialog" id="guideForm">
       <div class="dialog-top"><div><span class="eyebrow">NEW PROVIDER GUIDE</span><h2>Start with what you know.</h2></div><button class="icon-button close-dialog" aria-label="Close">×</button></div>
-      <p class="dialog-copy">For an unfamiliar app, Pathway creates a research-ready draft. Provider-specific approval steps stay unverified until checked against official docs.</p>
+      <p class="dialog-copy">Enter the provider’s public developer docs URL and Pathway will scan it for OAuth setup, permissions, review gates, and timelines. It shows the source excerpts it finds and leaves gaps marked unknown.</p>
       <label for="appName">App or provider name</label><input class="form-input" id="appName" required placeholder="e.g. Linear">
-      <label for="appUrl">Developer documentation URL <span class="optional">optional</span></label><input class="form-input" id="appUrl" type="url" placeholder="https://developers.example.com">
+      <label for="appUrl">Public developer documentation URL <span class="optional">for live research</span></label><input class="form-input" id="appUrl" type="url" placeholder="https://developers.example.com/oauth">
       <label for="goal">What will your agent do?</label><textarea class="form-input" id="goal" rows="3" placeholder="Read project updates and create issues when asked…"></textarea>
-      <div class="form-note"><span>◇</span><span>We’ll map a first-pass checklist and identify what still needs confirmation. No credentials are requested.</span></div>
-      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Create draft guide <span>→</span></button></div>
+      <div class="form-note"><span>◇</span><span>Live research reads public pages on the documentation host you provide. It does not log in, submit forms, or request credentials. If you omit the URL, Pathway creates an unverified starter draft.</span></div>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Research docs <span>→</span></button></div>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
