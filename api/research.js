@@ -1,0 +1,140 @@
+const MAX_BYTES = 1_000_000;
+const { lookup } = require("node:dns/promises");
+const { isIP } = require("node:net");
+
+function cleanHtml(html) {
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(?:nav|footer|header|aside)\b[^>]*>[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/\s+/g, " ").trim();
+}
+
+function safeUrl(raw) {
+  const u = new URL(raw);
+  if (u.protocol !== "https:" || u.username || u.password) throw new Error("Use a public HTTPS documentation URL without sign-in credentials.");
+  const host = u.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local") || /^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) throw new Error("That address is not a public documentation host.");
+  return u;
+}
+
+function publicAddress(ip) {
+  if (isIP(ip) === 4) {
+    const [a,b] = ip.split(".").map(Number);
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127));
+  }
+  const v = ip.toLowerCase();
+  return !(v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") || /^fe[89ab]/.test(v) || v.startsWith("::ffff:"));
+}
+
+async function validatePublicHost(url) {
+  if (isIP(url.hostname)) {
+    if (!publicAddress(url.hostname)) throw new Error("That address is not a public documentation host.");
+    return;
+  }
+  const records = await lookup(url.hostname, { all: true, verbatim: true });
+  if (!records.length || records.some(r => !publicAddress(r.address))) throw new Error("That host does not resolve exclusively to public addresses.");
+}
+
+async function readPage(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    let current = safeUrl(url), response;
+    for (let hops = 0; hops <= 3; hops++) {
+      await validatePublicHost(current);
+      response = await fetch(current.href, { signal: controller.signal, redirect: "manual", headers: { "user-agent": "PathwayResearch/1.0 (public documentation guide)" } });
+      if (![301,302,303,307,308].includes(response.status)) break;
+      const location = response.headers.get("location");
+      if (!location || hops === 3) throw new Error("The page redirected too many times.");
+      current = safeUrl(new URL(location, current).href);
+    }
+    if (!response.ok) throw new Error(`The documentation page returned ${response.status}.`);
+    const type = response.headers.get("content-type") || "";
+    if (!type.includes("text/html") && !type.includes("text/plain")) throw new Error("That URL did not return an HTML or text documentation page.");
+    const reader = response.body.getReader();
+    let bytes = 0, content = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BYTES) { await reader.cancel(); break; }
+      content += new TextDecoder().decode(value, { stream: true });
+    }
+    const finalUrl = new URL(response.url || current.href);
+    if (finalUrl.hostname !== new URL(url).hostname) throw new Error("The page redirected to another host. Enter the final documentation URL directly.");
+    return { url: response.url, html: content };
+  } finally { clearTimeout(timer); }
+}
+
+function linksFrom(html, base, originHost) {
+  const links = [];
+  const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html)) && links.length < 100) {
+    const label = cleanHtml(m[2]);
+    if (!/(oauth|auth|approval|review|marketplace|verification|security|scope|permission|production|app directory|publish|distribution)/i.test(`${label} ${m[1]}`)) continue;
+    try {
+      const target = new URL(m[1], base);
+      if (target.protocol === "https:" && target.hostname === originHost && !target.hash) links.push({ url: target.href, label: label || target.pathname });
+    } catch {}
+  }
+  return [...new Map(links.map(x => [x.url, x])).values()];
+}
+
+function extractFacts(text) {
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(s => s.length > 45 && s.length < 460);
+  const unique = [...new Set(sentences)];
+  const select = (re, limit = 5) => unique.filter(s => re.test(s)).slice(0, limit);
+  return {
+    oauth: select(/oauth|authorization code|redirect uri|callback|client id|client secret/i),
+    review: select(/review|approval|verification|production access|publish|listing|marketplace/i),
+    permissions: select(/scope|permission|access.*(data|resource)|restricted|sensitive/i),
+    security: select(/security assessment|security review|privacy policy|data deletion|retention|encryption/i),
+    timing: select(/\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b|within\s+(?:a|one|two|\d+)/i, 4)
+  };
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST to research a documentation page." });
+  try {
+    const name = String(req.body?.name || "").trim().slice(0, 100);
+    const goal = String(req.body?.goal || "").trim().slice(0, 500);
+    if (!name) return res.status(400).json({ error: "Enter an app or provider name." });
+    const start = safeUrl(String(req.body?.url || ""));
+    const first = await readPage(start.href);
+    const found = linksFrom(first.html, first.url, start.hostname).slice(0, 4);
+    const pages = [{ url: first.url, label: "Documentation page" }];
+    const extraPages = await Promise.all(found.map(async link => {
+      try { const page = await readPage(link.url); return { url: page.url, label: link.label, html: page.html }; }
+      catch { return { url: link.url, label: link.label, unavailable: true }; }
+    }));
+    pages.push(...extraPages);
+    if (!pages[0].html) pages[0].html = first.html;
+    const factsByPage = pages.filter(p => p.html).map(p => {
+      const facts = extractFacts(cleanHtml(p.html));
+      return { url: p.url, label: p.label, facts };
+    });
+    const all = key => factsByPage.flatMap(p => p.facts[key].map(text => ({ text, url: p.url, label: p.label })));
+    const oauth = all("oauth"), review = all("review"), permissions = all("permissions"), security = all("security"), timing = all("timing");
+    const blocker = [...review, ...permissions, ...security].slice(0, 3);
+    const steps = [
+      ["Confirm the provider supports your connection", "Review the retrieved docs and confirm your app type supports the intended users and distribution.", "Research"],
+      ["Map your feature to the minimum permissions", goal ? `Use case: ${goal}` : "List the exact user actions and data needed, then identify the narrowest matching permissions.", "Research"],
+      ["Register the OAuth app and configure the callback", "Use the provider's app setup flow. Keep client secrets on your server and validate the callback state.", "Build + test"],
+      [review.length ? "Check the documented review or publishing gate" : "Ask the provider whether public access requires review", review[0]?.text || "No review requirement was found in the pages scanned. Treat this as unknown, not as proof that review is unnecessary.", "Unverified"],
+      ["Test the full install and removal flow", "Test consent, denied access, token refresh, revoked access, and uninstall with a separate account or workspace.", "Build + test"]
+    ];
+    const evidenceItems = [...oauth.slice(0, 3), ...review.slice(0, 2), ...permissions.slice(0, 2), ...security.slice(0, 2), ...timing.slice(0, 2)];
+    const sourceMap = new Map(factsByPage.map(p => [p.url, p.label]));
+    return res.status(200).json({ name, goal, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker, scanned: factsByPage.length, evidenceItems });
+  } catch (error) {
+    return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
+  }
+};
