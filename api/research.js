@@ -24,6 +24,7 @@ function safeUrl(raw) {
   if (host === "localhost" || host.endsWith(".local") || /^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) throw new Error("That address is not a public documentation host.");
   return u;
 }
+function sameProviderHost(a,b) { return a===b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`); }
 
 function publicAddress(ip) {
   if (isIP(ip) === 4) {
@@ -69,7 +70,7 @@ async function readPage(url) {
       content += new TextDecoder().decode(value, { stream: true });
     }
     const finalUrl = new URL(response.url || current.href);
-    if (finalUrl.hostname !== new URL(url).hostname) throw new Error("The page redirected to another host. Enter the final documentation URL directly.");
+    if (!sameProviderHost(finalUrl.hostname, new URL(url).hostname)) throw new Error("The page redirected to an unrelated host. Enter the provider’s final documentation URL directly.");
     return { url: response.url, html: content };
   } finally { clearTimeout(timer); }
 }
@@ -106,7 +107,7 @@ async function discoverDocs(name) {
   const found = [...new Map(candidates.map(x => [x.url, x])).values()].sort((a,b) => rank(b)-rank(a)).slice(0, 5);
   if (found.length) return found.map(item => ({ ...item, discoveryMethod: "public web search" }));
   const curated = {
-    linear: ["Linear OAuth","https://developers.linear.app/docs/oauth/authentication"],
+    linear: ["Linear OAuth","https://linear.app/developers/oauth-2-0-authentication"],
     figma: ["Figma OAuth","https://developers.figma.com/docs/oauth/"],
     discord: ["Discord OAuth2","https://discord.com/developers/docs/topics/oauth2"],
     github: ["GitHub OAuth apps","https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"],
