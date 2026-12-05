@@ -93,3 +93,13 @@ Added a general implementation checklist and checked its protocol-level claims a
 - These are bearer-link rooms, not user accounts. Anyone with the invite link can edit; there are no individual roles or identity audit trail. Avoid sensitive labels in the room.
 - A daily Vercel Cron check compares cleaned page text for two official sources per reviewed provider and records the latest hashes/status privately. “Changed” means page text differs; it is not an automatic policy verdict. Inaccessible URLs remain marked unavailable.
 - Vercel feature sources: [private Blob storage](https://vercel.com/docs/vercel-blob/private-storage), [Blob conditional writes and ETags](https://vercel.com/docs/vercel-blob), [Cron configuration](https://vercel.com/docs/project-configuration/vercel-json).
+
+
+## Live research sample: Linear (unfamiliar provider)
+
+Submitted “Linear” with the use case “Read issues and create issues when a user asks.” The first discovery attempt exposed a real edge case: Linear's official OAuth article is on `linear.app`, while other developer documentation may redirect across a related hostname. The original strict host-equality check rejected that redirect and showed a generic fallback. I changed the retrieval rule to allow only same-host or parent/subdomain redirects, while validating every redirect destination as a public host. Retried with Linear’s official OAuth URL; the live run scanned five pages and showed source-linked excerpts.
+
+- Confirmed directly in the live result: OAuth redirects return an authorization code to the configured redirect URL; the OAuth page distinguishes scopes and points to agent-specific authentication docs. The excerpt suggests `issues:create` for a narrower comment-only case, but it is not a complete scope map for this use case.
+- The resulting guide correctly kept external review timing and the public-app approval path unknown because the scanned pages did not establish them. It asks the developer to confirm app registration and exact permission names.
+- Not verified: whether public distribution needs a review, the appropriate full read/create scope set for this exact integration, and any provider review queue. These require method-level permission docs and provider confirmation.
+- **Sources:** [Linear OAuth 2.0 authentication](https://linear.app/developers/oauth-2-0-authentication), [Linear developer docs](https://linear.app/developers), [OAuth actor authorization](https://linear.app/developers/oauth-actor-authorization).
