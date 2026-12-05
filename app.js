@@ -112,7 +112,7 @@ function launchReadout(p){
   };
   const q=paths[p.id];
   if(p.draft)return {headline:'Provider confirmation needed',confidence:'Live research · unreviewed',pilot:['Test access is not confirmed','The scanned pages do not establish who can install or test this app.'],public:['Approval path is unknown','Check the provider’s app review and distribution rules before promising a public launch.']};
-  return {headline:p.id==='google'?'Start with a test setup':p.id==='slack'?'A pilot can start before listing':p.id==='asana'?'Internal testing can start first':p.id==='trello'?'Test OAuth before deciding on listing':'OAuth connection can start before listing',confidence:'Reviewed guide · check linked sources',pilot:q[0],public:q[1]};
+  return {headline:p.id==='google'?'Start with a test setup':p.id==='slack'?'A pilot can start before listing':p.id==='asana'?'Internal testing can start first':p.id==='trello'?'Test OAuth before deciding on listing':'OAuth connection can start before listing',confidence:'Reviewed guide · check linked sources',pilot:q.pilot,public:q.public};
 }
 function renderDetail(){
   const p=providers[activeId];
