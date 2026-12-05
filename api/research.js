@@ -141,7 +141,7 @@ module.exports = async function handler(req, res) {
     ];
     const evidenceItems = [...oauth.slice(0, 3), ...review.slice(0, 2), ...permissions.slice(0, 2), ...security.slice(0, 2), ...timing.slice(0, 2)];
     const sourceMap = new Map(factsByPage.map(p => [p.url, p.label]));
-    const blockerText = reviewGateQuote ? `Review depends on where you distribute the app. ${reviewGateQuote} ${noReviewQuote || ""}` : blocker.map(item => item.text).join(" ") || "No specific review gate was found in the pages scanned. Confirm public-access and marketplace requirements with the provider.";
+    const blockerText = reviewGateQuote ? `Review depends on where you distribute the app. ${reviewGateQuote} ${noReviewQuote || ""}` : [...review, ...permissions, ...security].slice(0, 3).map(item => item.text).join(" ") || "No specific review gate was found in the pages scanned. Confirm public-access and marketplace requirements with the provider.";
     return res.status(200).json({ name, goal, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems });
   } catch (error) {
     return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
