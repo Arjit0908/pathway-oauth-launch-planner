@@ -1,6 +1,7 @@
 const MAX_BYTES = 1_000_000;
 const { lookup } = require("node:dns/promises");
 const { isIP } = require("node:net");
+const { createHash } = require("node:crypto");
 
 function cleanHtml(html) {
   return html
@@ -139,6 +140,35 @@ function linksFrom(html, base, originHost) {
   return unique.sort((a,b) => rank(a)-rank(b));
 }
 
+function relevantLinks(html, base, providerName) {
+  const links = [];
+  const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const root = new URL(base).hostname.replace(/^www\./, "");
+  let m;
+  while ((m = re.exec(html)) && links.length < 100) {
+    try {
+      const u = new URL(m[1], base), label = cleanHtml(m[2]);
+      const sameProvider = u.hostname === root || u.hostname.endsWith(`.${root}`) || root.endsWith(`.${u.hostname}`);
+      if (u.protocol === "https:" && sameProvider && !u.hash && /developer|docs|oauth|api|integration|platform/i.test(`${label} ${u.href}`)) links.push({ url: u.href, title: label || u.pathname });
+    } catch {}
+  }
+  const seen = [...new Map(links.map(x => [x.url, x])).values()];
+  return seen.sort((a,b) => score(b)-score(a)).slice(0, 5);
+  function score(x) { return (/oauth|authorization|developer|docs/i.test(`${x.title} ${x.url}`) ? 4 : 0) + (new URL(x.url).hostname.startsWith("developer.") || new URL(x.url).hostname.startsWith("docs.") ? 2 : 0) + (providerName && new URL(x.url).hostname.includes(providerName.toLowerCase().replace(/[^a-z0-9]/g,"")) ? 1 : 0); }
+}
+
+async function checkSources(urls) {
+  if (!Array.isArray(urls) || !urls.length || urls.length > 8) throw new Error("Choose between 1 and 8 sources to check.");
+  return Promise.all(urls.map(async raw => {
+    try {
+      const u = safeUrl(String(raw));
+      const page = await readPage(u.href);
+      const text = cleanHtml(page.html).slice(0, 500_000);
+      return { url: page.url, hash: createHash("sha256").update(text).digest("hex"), checkedAt: new Date().toISOString(), status: "checked" };
+    } catch (e) { return { url: String(raw), checkedAt: new Date().toISOString(), status: "unavailable", error: e.message }; }
+  }));
+}
+
 function extractFacts(text) {
   const sentences = text.split(/(?<=[.!?])\s+/).filter(s => s.length > 45 && s.length < 460 && !/for ai agents: the docs index/i.test(s));
   const unique = [...new Set(sentences)];
@@ -157,13 +187,26 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST to research a documentation page." });
   try {
-    const name = String(req.body?.name || "").trim().slice(0, 100);
+    if (req.body?.mode === "check") return res.status(200).json({ sources: await checkSources(req.body.urls) });
+    let name = String(req.body?.name || "").trim().slice(0, 100);
     const goal = String(req.body?.goal || "").trim().slice(0, 500);
-    if (!name) return res.status(400).json({ error: "Enter an app or provider name." });
+    const suppliedUrl = String(req.body?.url || "").trim();
+    if (!name && !suppliedUrl) return res.status(400).json({ error: "Enter an app name or public website." });
+    if (!name) { const host = safeUrl(suppliedUrl).hostname.replace(/^www\./, ""); name = host.split(".")[0].replace(/[-_]/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
     let discovery = "";
     let discoveryCandidates = [];
     let start;
-    if (String(req.body?.url || "").trim()) start = safeUrl(String(req.body.url));
+    if (suppliedUrl) {
+      const given = safeUrl(suppliedUrl);
+      if (/developer|docs|oauth|api|platform/i.test(`${given.hostname} ${given.pathname}`)) start = given;
+      else {
+        const site = await readPage(given.href);
+        const options = relevantLinks(site.html, site.url, name);
+        discoveryCandidates = options.map(item => ({ ...item, discoveryMethod: "app website links" }));
+        start = options.length ? safeUrl(options[0].url) : given;
+        discovery = options.length ? `Started from the app website and found likely developer documentation: ${options[0].title || start.hostname}. Confirm the provider and page are official.` : `No relevant developer-doc link was found on the supplied website, so the site itself was scanned. Search by provider name or paste its docs URL for better coverage.`;
+      }
+    }
     else {
       discoveryCandidates = await discoverDocs(name);
       start = safeUrl(discoveryCandidates[0].url);
