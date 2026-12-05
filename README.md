@@ -14,9 +14,9 @@ Open `http://localhost:8000`. The guides and custom drafts are client-side; prog
 
 ## Publish
 
-- **GitHub Pages:** push this repository's `main` branch to GitHub, then enable GitHub Pages with **GitHub Actions** as the source. The included workflow deploys the static files on each push. No credentials or secrets belong in the repository.
-- **Vercel:** import the GitHub repository into Vercel and deploy with the default static output. No build command or environment variables are needed. `vercel.json` keeps clean URLs consistent.
-- Both options can serve the same source. GitHub Pages provides the repository's public demo; Vercel provides a second hosted preview.
+- **Live demo:** [pathway-oauth-launch-planner.vercel.app](https://pathway-oauth-launch-planner.vercel.app). Vercel is connected to this repository and deploys updates from `main`.
+- **Source:** [Arjit0908/pathway-oauth-launch-planner](https://github.com/Arjit0908/pathway-oauth-launch-planner).
+- **GitHub Pages:** the Actions workflow and Pages source are configured. The current Pages run produces its artifact but the final deploy step returns “Deployment failed, try again later”; check the [Actions page](https://github.com/Arjit0908/pathway-oauth-launch-planner/actions) for status. No credentials or secrets belong in the repository.
 
 ## Product decisions
 
@@ -44,4 +44,3 @@ See [evidence.md](evidence.md) for source checks, important corrections, and rem
 - Fixed guides cover one typical path each. Google requirements depend on exact scopes, user type, exceptions, and data flow. Slack's review timeline and current submission criteria can change. Marketplace eligibility and approval remain provider decisions.
 - Hands-on estimates are directional estimates for a small first integration, not commitments. Provider-published review estimates are shown separately.
 - Custom drafts are saved in local browser storage. A share link includes the app name, docs URL, and stated use case in its query string so another browser can reopen the draft; avoid putting sensitive information in that use case field.
-- This folder is the source repository for the prototype. Hosting and a public repository URL still require a deployment/repository account and credentials supplied by the owner.
