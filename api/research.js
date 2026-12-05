@@ -73,6 +73,40 @@ async function readPage(url) {
   } finally { clearTimeout(timer); }
 }
 
+async function discoverDocs(name) {
+  const endpoint = new URL("https://html.duckduckgo.com/html/");
+  endpoint.searchParams.set("q", `${name} official developer docs OAuth authorization`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(endpoint, { signal: controller.signal, headers: { "user-agent": "Mozilla/5.0 (compatible; PathwayResearch/1.0)" } });
+    if (!response.ok) throw new Error("Could not search for provider documentation. Try pasting its docs URL instead.");
+    const html = await response.text();
+    const links = [];
+    const re = /<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    let m;
+    while ((m = re.exec(html)) && links.length < 20) {
+      try {
+        let target = new URL(m[1], endpoint);
+        if (target.hostname.endsWith("duckduckgo.com")) {
+          const actual = target.searchParams.get("uddg");
+          if (!actual) continue;
+          target = new URL(actual);
+        }
+        if (target.protocol !== "https:" || /duckduckgo|wikipedia|reddit|youtube|linkedin|facebook|x\.com|medium\.com/i.test(target.hostname)) continue;
+        const title = cleanHtml(m[2]);
+        const docsLike = /developer|documentation|api|oauth|authorization|integration/i.test(`${title} ${target.href}`);
+        if (docsLike) links.push({ url: target.href, title });
+      } catch {}
+    }
+    const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rank = item => (item.url.toLowerCase().replace(/[^a-z0-9]/g, "").includes(key) ? 5 : 0) + (/developer|developers|docs|api/i.test(new URL(item.url).hostname) ? 4 : 0) + (/oauth|auth|developer|documentation/i.test(`${item.title} ${item.url}`) ? 3 : 0);
+    const results = [...new Map(links.map(x => [new URL(x.url).hostname, x])).values()].sort((a,b) => rank(b)-rank(a)).slice(0, 5);
+    if (!results.length) throw new Error("Search did not find a likely official developer docs page. Paste its public docs URL to continue.");
+    return results;
+  } finally { clearTimeout(timer); }
+}
+
 function linksFrom(html, base, originHost) {
   const links = [];
   const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -111,7 +145,15 @@ module.exports = async function handler(req, res) {
     const name = String(req.body?.name || "").trim().slice(0, 100);
     const goal = String(req.body?.goal || "").trim().slice(0, 500);
     if (!name) return res.status(400).json({ error: "Enter an app or provider name." });
-    const start = safeUrl(String(req.body?.url || ""));
+    let discovery = "";
+    let discoveryCandidates = [];
+    let start;
+    if (String(req.body?.url || "").trim()) start = safeUrl(String(req.body.url));
+    else {
+      discoveryCandidates = await discoverDocs(name);
+      start = safeUrl(discoveryCandidates[0].url);
+      discovery = `Search selected ${discoveryCandidates[0].title} (${start.hostname}). Confirm this is the provider’s official documentation.`;
+    }
     const first = await readPage(start.href);
     const found = linksFrom(first.html, first.url, start.hostname).slice(0, 4);
     const pages = [{ url: first.url, label: "Documentation page" }];
@@ -142,7 +184,9 @@ module.exports = async function handler(req, res) {
     const evidenceItems = [...oauth.slice(0, 3), ...review.slice(0, 2), ...permissions.slice(0, 2), ...security.slice(0, 2), ...timing.slice(0, 2)];
     const sourceMap = new Map(factsByPage.map(p => [p.url, p.label]));
     const blockerText = reviewGateQuote ? `Review depends on where you distribute the app. ${reviewGateQuote} ${noReviewQuote || ""}` : [...review, ...permissions, ...security].slice(0, 3).map(item => item.text).join(" ") || "No specific review gate was found in the pages scanned. Confirm public-access and marketplace requirements with the provider.";
-    return res.status(200).json({ name, goal, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems });
+    const timingValues = [...new Set(timing.map(x => (x.text.match(/\b\d+\s*(?:business\s*)?(?:day|week|month)s?\b/i)||[])[0]?.toLowerCase()).filter(Boolean))];
+    const conflict = new Set(timingValues.map(v => v.replace(/\s+/g,""))).size > 1 ? `Scanned pages mention different review periods (${timingValues.join("; ")}). Open each source and check which process it describes.` : "";
+    return res.status(200).json({ name, goal, startUrl: start.href, discovery, discoveryCandidates, pages: [...sourceMap].map(([url, label]) => ({ url, label })), facts: { oauth, review, permissions, security, timing }, steps, blocker: blockerText, scanned: factsByPage.length, evidenceItems, conflict });
   } catch (error) {
     return res.status(400).json({ error: error.name === "AbortError" ? "The docs page took too long to respond. Try a specific, public docs page." : error.message || "Could not research that documentation page." });
   }
