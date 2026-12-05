@@ -54,6 +54,15 @@ The guide labels these as a common bot feature map, not an exhaustive permission
 - Correction learned: “public OAuth integration” does not mean “Marketplace listing approved.” The listing is separately managed.
 - **Sources:** [Notion authorization overview](https://developers.notion.com/guides/authorization/overview), [Marketplace listing guide](https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing).
 
+## Cross-provider OAuth security checklist
+
+Added a general implementation checklist and checked its protocol-level claims against the OAuth 2.0 Security Best Current Practice (RFC 9700), with the PKCE mechanism linked to RFC 7636:
+
+- RFC 9700 requires exact redirect-URI matching (with a localhost-port exception for native apps), requires clients to prevent CSRF, requires PKCE for public clients, and recommends PKCE for confidential clients.
+- It also covers authorization-server mix-up defenses for clients connecting to multiple authorization servers and refresh-token replay protections for public clients.
+- Pathway turns these into developer-owned checks. It does not infer provider-specific support, exception behavior, or token lifetime; those still need the provider docs and a real integration test.
+- **Sources:** [RFC 9700, OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html), [RFC 7636, PKCE](https://www.rfc-editor.org/rfc/rfc7636.html).
+
 ## Not verified
 
 - Hands-on effort ranges are product estimates, not provider measurements.
