@@ -2,6 +2,38 @@
 
 A focused take-home slice for developers planning a provider OAuth integration. It answers three questions early: what work is involved, what external review can delay launch, and what to do next.
 
+## The OAuth setup in one picture
+
+An OAuth app is the developer's registration with a provider. It tells the provider which integration is asking for access and where to send users back. Each user then connects their own provider account and grants the permissions they approve.
+
+```mermaid
+sequenceDiagram
+    actor Developer
+    participant Pathway as Pathway guide
+    participant Console as Provider developer console
+    actor User
+    participant App as Your integration
+    participant API as Provider API
+
+    Developer->>Pathway: Enter app name or website and intended features
+    Pathway-->>Developer: Research docs, steps, likely effort, blockers, and sources
+    Developer->>Console: Register OAuth app and set redirect URL and permissions
+    Developer->>App: Build the connect button and callback handling
+    User->>App: Choose Connect provider
+    App->>API: Send user to provider authorization page
+    API-->>User: Show requested permissions and ask for consent
+    User->>API: Approve or deny access
+    API-->>App: Return authorization code to the registered redirect URL
+    App->>API: Exchange code securely and request approved data
+    API-->>App: Return data allowed by the user's permissions
+    opt Public directory listing requires review
+        Developer->>Console: Submit listing and any required review materials
+        Console-->>Developer: Review decision and any requested changes
+    end
+```
+
+Pathway helps the developer plan and verify the setup. The developer creates the OAuth app and handles provider-account actions; users authorize their own connections in the finished integration. A provider may let an app connect and test before requiring a separate review for public distribution.
+
 ## Run locally
 
 The built-in provider guides are static. The unfamiliar-provider live research route needs the Vercel development server because it fetches public documentation on the server side.
