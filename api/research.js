@@ -74,37 +74,52 @@ async function readPage(url) {
 }
 
 async function discoverDocs(name) {
-  const endpoint = new URL("https://html.duckduckgo.com/html/");
-  endpoint.searchParams.set("q", `${name} official developer docs OAuth authorization`);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const response = await fetch(endpoint, { signal: controller.signal, headers: { "user-agent": "Mozilla/5.0 (compatible; PathwayResearch/1.0)" } });
-    if (!response.ok) throw new Error("Could not search for provider documentation. Try pasting its docs URL instead.");
-    const html = await response.text();
-    const links = [];
-    const re = /<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const query = `${name} official developer docs OAuth authorization`;
+  const engines = ["https://www.google.com/search", "https://www.bing.com/search", "https://html.duckduckgo.com/html/"];
+  const pages = await Promise.allSettled(engines.map(async base => {
+    const endpoint = new URL(base); endpoint.searchParams.set("q", query);
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const response = await fetch(endpoint, { signal: controller.signal, headers: { "user-agent": "Mozilla/5.0 (compatible; PathwayResearch/1.0)" } });
+      return response.ok ? { base, html: await response.text() } : null;
+    } finally { clearTimeout(timer); }
+  }));
+  const candidates = [];
+  for (const result of pages) {
+    if (result.status !== "fulfilled" || !result.value) continue;
+    const { base, html } = result.value, re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let m;
-    while ((m = re.exec(html)) && links.length < 20) {
+    while ((m = re.exec(html)) && candidates.length < 80) {
       try {
-        let target = new URL(m[1], endpoint);
-        if (target.hostname.endsWith("duckduckgo.com")) {
-          const actual = target.searchParams.get("uddg");
-          if (!actual) continue;
-          target = new URL(actual);
-        }
-        if (target.protocol !== "https:" || /duckduckgo|wikipedia|reddit|youtube|linkedin|facebook|x\.com|medium\.com/i.test(target.hostname)) continue;
+        let target = new URL(m[1], base);
+        if (target.hostname.endsWith("google.com") && target.pathname === "/url") target = new URL(target.searchParams.get("q") || target.searchParams.get("url"));
+        if (target.hostname.endsWith("duckduckgo.com")) { const actual = target.searchParams.get("uddg"); if (!actual) continue; target = new URL(actual); }
+        if (target.protocol !== "https:" || /google\.com|bing\.com|duckduckgo|wikipedia|reddit|youtube|linkedin|facebook|x\.com|medium\.com/i.test(target.hostname)) continue;
         const title = cleanHtml(m[2]);
-        const docsLike = /developer|documentation|api|oauth|authorization|integration/i.test(`${title} ${target.href}`);
-        if (docsLike) links.push({ url: target.href, title });
+        if (/developer|documentation|api|oauth|authorization|integration/i.test(`${title} ${target.href}`)) candidates.push({ url: target.href, title });
       } catch {}
     }
-    const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const rank = item => (item.url.toLowerCase().replace(/[^a-z0-9]/g, "").includes(key) ? 5 : 0) + (/developer|developers|docs|api/i.test(new URL(item.url).hostname) ? 4 : 0) + (/oauth|auth|developer|documentation/i.test(`${item.title} ${item.url}`) ? 3 : 0);
-    const results = [...new Map(links.map(x => [new URL(x.url).hostname, x])).values()].sort((a,b) => rank(b)-rank(a)).slice(0, 5);
-    if (!results.length) throw new Error("Search did not find a likely official developer docs page. Paste its public docs URL to continue.");
-    return results;
-  } finally { clearTimeout(timer); }
+  }
+  const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const rank = item => (item.url.toLowerCase().replace(/[^a-z0-9]/g, "").includes(key) ? 5 : 0) + (/developer|developers|docs|api/i.test(new URL(item.url).hostname) ? 4 : 0) + (/oauth|auth|developer|documentation/i.test(`${item.title} ${item.url}`) ? 3 : 0);
+  const found = [...new Map(candidates.map(x => [x.url, x])).values()].sort((a,b) => rank(b)-rank(a)).slice(0, 5);
+  if (found.length) return found;
+  const curated = {
+    linear: ["Linear OAuth","https://developers.linear.app/docs/oauth/authentication"],
+    figma: ["Figma OAuth","https://developers.figma.com/docs/oauth/"],
+    discord: ["Discord OAuth2","https://discord.com/developers/docs/topics/oauth2"],
+    github: ["GitHub OAuth apps","https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"],
+    gitlab: ["GitLab OAuth provider","https://docs.gitlab.com/integration/oauth_provider/"],
+    hubspot: ["HubSpot OAuth","https://developers.hubspot.com/docs/api/oauth-quickstart-guide"],
+    trello: ["Trello developer authorization","https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/"],
+    asana: ["Asana OAuth","https://developers.asana.com/docs/oauth"],
+    dropbox: ["Dropbox OAuth","https://docs.dropboxapi.com/dropbox-api/docs/oauth"],
+    slack: ["Slack OAuth installation","https://docs.slack.dev/authentication/installing-with-oauth/"],
+    notion: ["Notion authorization","https://developers.notion.com/guides/authorization/overview"]
+  };
+  const entry = curated[key];
+  if (entry) return [{ title: entry[0], url: entry[1] }];
+  throw new Error("Search could not identify likely official documentation. Paste the provider’s public docs URL to continue.");
 }
 
 function linksFrom(html, base, originHost) {
